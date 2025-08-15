@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finlified – Finance Simplified | Investor Decision Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --card: #121835;
+      --muted: #9aa3b2;
+      --brand: #6ee7ff;
+      --accent: #a78bfa;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --ring: rgba(110,231,255,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:radial-gradient(1200px 800px at 10% 10%, #121a36 0%, #0b1020 60%), var(--bg);color:#e6e9f2;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell, Noto Sans, sans-serif}
+    .app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+    aside{background:linear-gradient(180deg, rgba(167,139,250,.05), rgba(110,231,255,.05));border-right:1px solid rgba(255,255,255,.06);padding:20px;position:sticky;top:0;height:100vh}
+    .logo{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+    .logo .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg, var(--brand), var(--accent));box-shadow:0 0 18px var(--ring)}
+    .brand{font-weight:800;letter-spacing:.3px}
+    .tag{color:var(--muted);font-size:12px;margin-top:-8px}
+    nav{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+    .nav-item{padding:10px 12px;border-radius:12px;color:#dbe2f8;text-decoration:none;display:flex;gap:8px;align-items:center;border:1px solid transparent}
+    .nav-item:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+    .nav-item.active{background:linear-gradient(135deg,rgba(110,231,255,.12),rgba(167,139,250,.12));border-color:rgba(110,231,255,.28)}
+
+    header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid rgba(255,255,255,.06);backdrop-filter:saturate(150%) blur(6px);position:sticky;top:0;z-index:5;background:rgba(11,16,32,.65)}
+    header .actions{display:flex;gap:10px}
+    .btn{padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#eaf2ff;cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,.06)}
+    .btn.primary{background:linear-gradient(135deg,var(--brand),var(--accent));color:#071019;border:0;font-weight:700}
+
+    main{padding:26px;}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h3{margin:0 0 12px 0;font-size:16px}
+    .muted{color:var(--muted);font-size:12px}
+    label{font-size:12px;color:#c8d1e8}
+    input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#eaf2ff}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .kpi{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:14px;background:rgba(110,231,255,.06);border:1px solid rgba(110,231,255,.22)}
+    .kpi small{color:var(--muted)}
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:12px}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12)}
+    .status.good{color:var(--good)}
+    .status.warn{color:var(--warn)}
+    .status.bad{color:var(--bad)}
+    .section-title{font-weight:700;letter-spacing:.2px;margin-bottom:6px}
+    .spacer{height:6px}
+
+    .footnote{color:#93a0bc;font-size:12px;margin-top:6px}
+    footer{padding:18px 26px;color:#95a3c7;border-top:1px solid rgba(255,255,255,.06)}
+    @media (max-width: 980px){.app{grid-template-columns:1fr}aside{position:relative;height:auto}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="logo">
+        <div class="dot"></div>
+        <div>
+          <div class="brand">Finlified</div>
+          <div class="tag">Finance Simplified</div>
+        </div>
+      </div>
+      <nav id="nav">
+        <a href="#g1" class="nav-item active">1. Goal & Horizon</a>
+        <a href="#g2" class="nav-item">2. Risk & Volatility</a>
+        <a href="#g3" class="nav-item">3. Performance vs Benchmark</a>
+        <a href="#g4" class="nav-item">4. Expense Ratio</a>
+        <a href="#g5" class="nav-item">5. Fund Manager</a>
+        <a href="#g6" class="nav-item">6. Portfolio Mix</a>
+        <a href="#g7" class="nav-item">7. AUM Size</a>
+        <a href="#g8" class="nav-item">8. Tax</a>
+        <a href="#g9" class="nav-item">9. Exit Load & Lock-in</a>
+        <a href="#g10" class="nav-item">10. SIP vs Lumpsum</a>
+        <a href="#g11" class="nav-item">11. Pro Tip</a>
+      </nav>
+    </aside>
+    <div>
+      <header>
+        <div>
+          <div class="section-title">Investor Decision Dashboard</div>
+          <div class="muted">Answer a few inputs. See instant insights to invest confidently.</div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnExport">Export PDF</button>
+          <button class="btn" id="btnSave">Save Profile</button>
+          <button class="btn primary" id="btnLoadDemo">Load Demo</button>
+        </div>
+      </header>
+
+      <main>
+        <div class="grid">
+          <!-- 1. Goal & Horizon -->
+          <section id="g1" class="card" style="grid-column: span 6;">
+            <h3>1. Define Your Goal & Time Horizon</h3>
+            <div class="row">
+              <div>
+                <label>Goal name</label>
+                <input id="goalName" placeholder="e.g., Retirement corpus, Child education" />
+              </div>
+              <div>
+                <label>Target amount (₹)</label>
+                <input id="targetAmount" type="number" placeholder="e.g., 1,50,00,000" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <div>
+                <label>Time horizon (years)</label>
+                <input id="horizon" type="number" placeholder="e.g., 15" />
+              </div>
+              <div>
+                <label>Expected annual return (%)</label>
+                <input id="expectedReturn" type="number" placeholder="e.g., 12" />
+              </div>
+            </div>
+            <div class="footnote">We’ll use these to compute SIP/Lumpsum needs and feasibility.</div>
+          </section>
+
+          <!-- 2. Risk & Volatility -->
+          <section id="g2" class="card" style="grid-column: span 6;">
+            <h3>2. Risk Appetite & Volatility Tolerance</h3>
+            <div>
+              <label>Risk level</label>
+              <input id="riskSlider" type="range" min="1" max="5" step="1" value="3" />
+              <div class="row" style="margin-top:6px;">
+                <div class="kpi"><div>Risk Appetite</div><strong id="riskLabel">Moderate</strong></div>
+                <div class="kpi"><div>Suggested Mix</div><strong id="riskMix">Balanced (Equity 60% / Debt 40%)</strong></div>
+              </div>
+              <div class="footnote">This is an indicative guide – adjust based on your comfort and goals.</div>
+            </div>
+          </section>
+
+          <!-- 3. Performance vs Benchmark -->
+          <section id="g3" class="card" style="grid-column: span 7;">
+            <h3>3. Fund’s Past Performance vs. Benchmark</h3>
+            <div class="row">
+              <div>
+                <label>Fund 5Y CAGR (%)</label>
+                <input id="fundCAGR" type="number" placeholder="e.g., 14" />
+              </div>
+              <div>
+                <label>Benchmark 5Y CAGR (%)</label>
+                <input id="benchCAGR" type="number" placeholder="e.g., 12" />
+              </div>
+            </div>
+            <canvas id="perfChart" height="120" style="margin-top:12px"></canvas>
+            <div class="footnote">Green: Outperformance; Red: Underperformance (computed automatically).</div>
+          </section>
+
+          <!-- 4. Expense Ratio -->
+          <section id="g4" class="card" style="grid-column: span 5;">
+            <h3>4. Expense Ratio</h3>
+            <div class="row">
+              <div>
+                <label>Expense ratio (%)</label>
+                <input id="expense" type="number" placeholder="e.g., 0.80" />
+              </div>
+              <div>
+                <label>Net expected return (%)</label>
+                <input id="netReturn" type="number" placeholder="Auto" disabled />
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <div class="kpi">
+              <div><small>Impact (bps)</small><div class="muted">Annual drag from fees</div></div>
+              <strong id="bps">—</strong>
+            </div>
+          </section>
+
+          <!-- 5. Fund Manager -->
+          <section id="g5" class="card" style="grid-column: span 6;">
+            <h3>5. Fund Manager Track Record</h3>
+            <div class="row">
+              <div>
+                <label>Manager Experience (years)</label>
+                <input id="fmExp" type="number" placeholder="e.g., 8" />
+              </div>
+              <div>
+                <label>Avg. Alpha vs bench (%)</label>
+                <input id="fmAlpha" type="number" placeholder="e.g., 2.1" />
+              </div>
+            </div>
+            <div class="footnote">Positive long-term alpha and stable tenure generally indicate consistency.</div>
+          </section>
+
+          <!-- 6. Portfolio Composition -->
+          <section id="g6" class="card" style="grid-column: span 6;">
+            <h3>6. Portfolio Composition</h3>
+            <div class="row">
+              <div><label>Equity %</label><input id="eqPct" type="number" placeholder="e.g., 70" /></div>
+              <div><label>Debt %</label><input id="debtPct" type="number" placeholder="e.g., 25" /></div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <div><label>Gold %</label><input id="goldPct" type="number" placeholder="e.g., 5" /></div>
+              <div class="kpi"><div>Diversification Score</div><strong id="divScore" class="status good">—</strong></div>
+            </div>
+            <canvas id="mixChart" height="120" style="margin-top:12px"></canvas>
+          </section>
+
+          <!-- 7. AUM Size -->
+          <section id="g7" class="card" style="grid-column: span 6;">
+            <h3>7. AUM (Assets Under Management) Size</h3>
+            <div class="row">
+              <div><label>AUM (₹ crore)</label><input id="aum" type="number" placeholder="e.g., 25000"/></div>
+              <div class="kpi"><div>Category</div><strong id="aumCat" class="badge">—</strong></div>
+            </div>
+            <div class="footnote">Very low AUM may have liquidity/scale risks; very high AUM can dilute agility in small-cap strategies.</div>
+          </section>
+
+          <!-- 8. Tax Implications -->
+          <section id="g8" class="card" style="grid-column: span 6;">
+            <h3>8. Tax Implications (Indicative)</h3>
+            <div class="row">
+              <div>
+                <label>Instrument</label>
+                <select id="taxInstrument">
+                  <option value="equityMF">Equity Mutual Fund</option>
+                  <option value="debtMF">Debt Mutual Fund</option>
+                  <option value="elss">ELSS (80C)</option>
+                  <option value="stocks">Stocks</option>
+                </select>
+              </div>
+              <div>
+                <label>Holding period (years)</label>
+                <input id="holdingYears" type="number" placeholder="e.g., 3" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <div class="kpi"><div>Tax Bucket</div><strong id="taxBucket">—</strong></div>
+              <div class="kpi"><div>Notes</div><strong id="taxNotes">—</strong></div>
+            </div>
+            <div class="footnote">Tax rules change; verify current Indian tax rules before investing.</div>
+          </section>
+
+          <!-- 9. Exit Load & Lock-in -->
+          <section id="g9" class="card" style="grid-column: span 6;">
+            <h3>9. Exit Load & Lock‑in</h3>
+            <div class="row">
+              <div><label>Exit load (%)</label><input id="exitLoad" type="number" placeholder="e.g., 1" /></div>
+              <div><label>Lock‑in (years)</label><input id="lockIn" type="number" placeholder="e.g., 3 (ELSS)" /></div>
+            </div>
+            <div class="spacer"></div>
+            <div class="kpi"><div>Liquidity Impact</div><strong id="liqImpact">—</strong></div>
+          </section>
+
+          <!-- 10. SIP vs Lumpsum Strategy -->
+          <section id="g10" class="card" style="grid-column: span 12;">
+            <h3>10. SIP vs. Lumpsum Strategy</h3>
+            <div class="row">
+              <div>
+                <label>SIP per month (₹)</label>
+                <input id="sipAmount" type="number" placeholder="e.g., 15000" />
+              </div>
+              <div>
+                <label>Lumpsum today (₹)</label>
+                <input id="lumpsum" type="number" placeholder="e.g., 300000" />
+              </div>
+            </div>
+            <canvas id="sipChart" height="130" style="margin-top:12px"></canvas>
+            <div class="row" style="margin-top:10px;">
+              <div class="kpi"><div>Projected SIP Value</div><strong id="sipValue">—</strong></div>
+              <div class="kpi"><div>Projected Lumpsum Value</div><strong id="lumpValue">—</strong></div>
+              <div class="kpi"><div>SIP to reach goal?</div><strong id="sipGoal">—</strong></div>
+            </div>
+          </section>
+
+          <!-- 11. Pro Tip -->
+          <section id="g11" class="card" style="grid-column: span 12;">
+            <h3>11. Pro Tip for Maximum Returns</h3>
+            <div class="row">
+              <div class="kpi"><div>Insight</div><strong id="proTip">Provide your inputs to see a data‑driven tip.</strong></div>
+              <button class="btn" id="btnTip">Generate Tip</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer>
+        © <span id="year"></span> Finlified – Finance Simplified. Educational purposes only. This is not investment advice.
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // Helpers
+    const num = (v)=> isNaN(parseFloat(v)) ? 0 : parseFloat(v);
+    const inr = (v)=> v===0? '—' : '₹' + (Math.round(v)).toLocaleString('en-IN');
+
+    // Year in footer
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Navigation active state
+    document.querySelectorAll('#nav a').forEach(a=>{
+      a.addEventListener('click',()=>{
+        document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('active'));
+        a.classList.add('active');
+      });
+    });
+
+    // Risk slider mapping
+    const riskSlider = document.getElementById('riskSlider');
+    const riskLabel = document.getElementById('riskLabel');
+    const riskMix = document.getElementById('riskMix');
+    const mixes = {
+      1: ['Very Low','Debt 80% / Equity 20%'],
+      2: ['Low','Debt 65% / Equity 35%'],
+      3: ['Moderate','Equity 60% / Debt 40%'],
+      4: ['High','Equity 75% / Debt 25%'],
+      5: ['Very High','Equity 90% / Debt 10%']
+    }
+    riskSlider.addEventListener('input',()=>{
+      const [lab,mix] = mixes[riskSlider.value];
+      riskLabel.textContent = lab; riskMix.textContent = mix;
+    });
+
+    // Performance Chart
+    const perfCtx = document.getElementById('perfChart');
+    const perfChart = new Chart(perfCtx, {
+      type: 'bar',
+      data: { labels:['Fund','Benchmark'], datasets:[{ label:'5Y CAGR %', data:[0,0] }] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{ticks:{color:'#cbd5e1'}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{color:'#cbd5e1'}}} }
+    });
+    function updatePerformance(){
+      const f = num(document.getElementById('fundCAGR').value);
+      const b = num(document.getElementById('benchCAGR').value);
+      perfChart.data.datasets[0].data = [f,b];
+      perfChart.update();
+    }
+    document.getElementById('fundCAGR').addEventListener('input', updatePerformance);
+    document.getElementById('benchCAGR').addEventListener('input', updatePerformance);
+
+    // Expense ratio -> net return
+    function updateExpense(){
+      const exp = num(document.getElementById('expense').value);
+      const expected = num(document.getElementById('expectedReturn').value);
+      const net = Math.max(0, expected - exp);
+      document.getElementById('netReturn').value = net ? net.toFixed(2) : '';
+      document.getElementById('bps').textContent = exp ? (exp*100).toFixed(0) + ' bps' : '—';
+    }
+    document.getElementById('expense').addEventListener('input', updateExpense);
+    document.getElementById('expectedReturn').addEventListener('input', ()=>{updateExpense();computeSipLump();});
+
+    // Mix Chart + Diversification score
+    const mixCtx = document.getElementById('mixChart');
+    const mixChart = new Chart(mixCtx, {
+      type: 'doughnut',
+      data: { labels:['Equity','Debt','Gold'], datasets:[{ data:[0,0,0] }] },
+      options:{ responsive:true, plugins:{legend:{labels:{color:'#cbd5e1'}}} }
+    });
+    function updateMix(){
+      const e = num(document.getElementById('eqPct').value);
+      const d = num(document.getElementById('debtPct').value);
+      const g = num(document.getElementById('goldPct').value);
+      const sum = e+d+g; if(sum>0){ mixChart.data.datasets[0].data=[e,d,g]; mixChart.update(); }
+      const spread = [e,d,g].filter(x=>x>0).length; // simple proxy
+      const diff = Math.abs(e-60) + Math.abs(d-35) + Math.abs(g-5);
+      const score = Math.max(0, 100 - diff);
+      const el = document.getElementById('divScore');
+      el.textContent = score.toFixed(0) + '/100';
+      el.classList.remove('good','warn','bad');
+      el.classList.add(score>=70? 'good' : score>=40? 'warn' : 'bad');
+    }
+    ['eqPct','debtPct','goldPct'].forEach(id=>document.getElementById(id).addEventListener('input', updateMix));
+
+    // AUM category
+    function updateAUM(){
+      const a = num(document.getElementById('aum').value);
+      const el = document.getElementById('aumCat');
+      let cat = '—';
+      if(a>0){
+        if(a < 500) cat = 'Small AUM';
+        else if(a < 10000) cat = 'Mid AUM';
+        else cat = 'Large AUM';
+      }
+      el.textContent = cat;
+    }
+    document.getElementById('aum').addEventListener('input', updateAUM);
+
+    // Tax (very simplified, indicative)
+    function updateTax(){
+      const type = document.getElementById('taxInstrument').value;
+      const yrs = num(document.getElementById('holdingYears').value);
+      const bucket = document.getElementById('taxBucket');
+      const notes = document.getElementById('taxNotes');
+      let b='—', n='—';
+      if(type==='equityMF'){
+        b = yrs>=1 ? 'LTCG' : 'STCG';
+        n = 'Equity MF taxation rules apply (check current slabs/rates & exemptions).';
+      } else if(type==='debtMF'){
+        b = yrs>=3 ? 'Long holding' : 'Short holding';
+        n = 'Debt MF taxation depends on prevailing rules; verify indexation, if any.';
+      } else if(type==='elss'){
+        b = 'ELSS (80C)';
+        n = 'Lock‑in ~3 years; eligible under Section 80C subject to limits.';
+      } else if(type==='stocks'){
+        b = yrs>=1 ? 'LTCG' : 'STCG';
+        n = 'Listed equity taxation rules apply; verify surcharge/cess.';
+      }
+      bucket.textContent = b; notes.textContent = n;
+    }
+    ['taxInstrument','holdingYears'].forEach(id=>document.getElementById(id).addEventListener('input', updateTax));
+
+    // SIP vs Lumpsum calculations
+    const sipCtx = document.getElementById('sipChart');
+    const sipChart = new Chart(sipCtx, {
+      type: 'line',
+      data: { labels:[], datasets:[{ label:'SIP Value', data:[] }, { label:'Lumpsum Value', data:[] }] },
+      options:{ responsive:true, plugins:{legend:{labels:{color:'#cbd5e1'}}}, scales:{y:{ticks:{color:'#cbd5e1'}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{color:'#cbd5e1'}}} }
+    });
+
+    function fvLumpsum(P, r, n){ // annual compounding shown yearly
+      return P * Math.pow(1 + r, n);
+    }
+    function fvSIP(Pm, r, n){ // monthly SIP, convert to yearly display
+      const rm = r/12; const m = n*12;
+      return Pm * ((Math.pow(1+rm, m) - 1) / rm) * (1+rm); // future value of annuity due
+    }
+
+    function computeSipLump(){
+      const years = num(document.getElementById('horizon').value);
+      const r = num(document.getElementById('expectedReturn').value)/100;
+      const sip = num(document.getElementById('sipAmount').value);
+      const lump = num(document.getElementById('lumpsum').value);
+      if(years<=0 || r<=0) return;
+
+      // Build curves by year
+      const labels = []; const sipVals=[]; const lumpVals=[];
+      for(let y=1;y<=Math.max(1,years);y++){
+        labels.push('Y'+y);
+        sipVals.push(fvSIP(sip, r, y));
+        lumpVals.push(fvLumpsum(lump, r, y));
+      }
+      sipChart.data.labels = labels;
+      sipChart.data.datasets[0].data = sipVals;
+      sipChart.data.datasets[1].data = lumpVals;
+      sipChart.update();
+
+      document.getElementById('sipValue').textContent = inr(sipVals[sipVals.length-1]||0);
+      document.getElementById('lumpValue').textContent = inr(lumpVals[lumpVals.length-1]||0);
+
+      const goal = num(document.getElementById('targetAmount').value);
+      const sipGoal = document.getElementById('sipGoal');
+      if(goal>0){
+        sipGoal.textContent = (sipVals[sipVals.length-1] >= goal) ? 'Yes' : 'No';
+        sipGoal.className = 'status ' + ((sipVals[sipVals.length-1] >= goal) ? 'good' : 'bad');
+      } else {
+        sipGoal.textContent = '—'; sipGoal.className='';
+      }
+    }
+    ['horizon','expectedReturn','sipAmount','lumpsum','targetAmount'].forEach(id=>document.getElementById(id).addEventListener('input', computeSipLump));
+
+    // Liquidity impact
+    function updateLiquidity(){
+      const e = num(document.getElementById('exitLoad').value);
+      const l = num(document.getElementById('lockIn').value);
+      const el = document.getElementById('liqImpact');
+      if(!e && !l){ el.textContent = 'High Liquidity'; el.className='status good'; return; }
+      if(l>=3 || e>=1){ el.textContent = 'Restricted (Check terms)'; el.className='status warn'; }
+      else { el.textContent = 'Moderate'; el.className='status'; }
+    }
+    ['exitLoad','lockIn'].forEach(id=>document.getElementById(id).addEventListener('input', updateLiquidity));
+
+    // Pro Tip generation (simple rules engine)
+    document.getElementById('btnTip').addEventListener('click', ()=>{
+      const risk = riskSlider.value;
+      const exp = num(document.getElementById('expectedReturn').value);
+      const expRatio = num(document.getElementById('expense').value);
+      const eq = num(document.getElementById('eqPct').value);
+      const debt = num(document.getElementById('debtPct').value);
+      const gold = num(document.getElementById('goldPct').value);
+      const years = num(document.getElementById('horizon').value);
+      let tip = 'Review inputs to unlock a custom tip.';
+      if(expRatio>1.2) tip = 'Consider Direct plans / lower expense options to boost net returns.';
+      if(risk>=4 && years>=7 && eq<70) tip = 'Higher horizon supports more equity; consider raising equity allocation if suitable.';
+      if(risk<=2 && eq>50) tip = 'Your low risk score suggests dialing down equity or using hybrid funds.';
+      if(gold===0) tip += ' Add 5–10% gold for diversification.';
+      document.getElementById('proTip').textContent = tip;
+    });
+
+    // Save/Load/Export
+    document.getElementById('btnSave').addEventListener('click', ()=>{
+      const ids = ['goalName','targetAmount','horizon','expectedReturn','riskSlider','fundCAGR','benchCAGR','expense','fmExp','fmAlpha','eqPct','debtPct','goldPct','aum','taxInstrument','holdingYears','exitLoad','lockIn','sipAmount','lumpsum'];
+      const obj = {};
+      ids.forEach(id=> obj[id] = document.getElementById(id).value );
+      const blob = new Blob([JSON.stringify(obj,null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='finlified_profile.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnLoadDemo').addEventListener('click', ()=>{
+      const demo = { goalName:'Retirement corpus', targetAmount: '15000000', horizon:'15', expectedReturn:'12', riskSlider:'4', fundCAGR:'14', benchCAGR:'12', expense:'0.80', fmExp:'10', fmAlpha:'2.2', eqPct:'70', debtPct:'25', goldPct:'5', aum:'25000', taxInstrument:'equityMF', holdingYears:'5', exitLoad:'1', lockIn:'0', sipAmount:'20000', lumpsum:'300000' };
+      Object.entries(demo).forEach(([k,v])=>{ const el=document.getElementById(k); if(el) el.value=v; });
+      // trigger recalcs
+      updatePerformance(); updateExpense(); updateMix(); updateAUM(); updateTax(); updateLiquidity(); computeSipLump();
+    });
+
+    document.getElementById('btnExport').addEventListener('click', ()=>{ window.print(); });
+  </script>
+</body>
+</html>
